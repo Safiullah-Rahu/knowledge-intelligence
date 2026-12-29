@@ -126,7 +126,7 @@ Migrations are forward-only in production; take a backup before upgrading. Rolli
 - [ ] `ENVIRONMENT=prod`, unique secrets, `COOKIE_SECURE=true`, real SMTP.
 - [ ] DNS + TLS working; only ports 80/443 exposed (Postgres, Redis, MinIO stay on the Docker network).
 - [ ] `ALLOW_PRIVATE_WEB_INGESTION=false` for multi-tenant SaaS; review `ALLOW_PRIVATE_NETWORK_TARGETS`.
-- [ ] Give the platform read-only accounts on customer databases.
+- [ ] Give the platform read-only accounts on customer databases, limited to the tables and columns it needs. The Text-to-SQL validator enforces per-user access on top of that, not instead of it.
 - [ ] Nightly backups copied off-site; restore tested.
 - [ ] Log shipping/alerting on `level=ERROR` and dead jobs.
 - [ ] Bootstrap admin password rotated after first login; MFA enabled for administrators.

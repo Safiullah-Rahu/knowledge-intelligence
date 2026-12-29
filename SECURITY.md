@@ -6,6 +6,8 @@ Security is a design constraint of this platform, not a feature list. This docum
 
 Please report suspected vulnerabilities privately to the maintainer (repository owner) rather than in public issues. Include reproduction steps and affected versions.
 
+Reports so far: Joshua Urianza, Text-to-SQL isolation (fixed in 3.0.1).
+
 ## Tenant isolation
 
 | Control | Where | Tested by |
@@ -48,7 +50,7 @@ See ARCHITECTURE.md → Authorization model. Highlights: deny beats allow (even 
 
 ## Text-to-SQL
 
-Validator-enforced read-only single statements, forbidden node and function lists (incl. `pg_sleep`, file readers, `dblink`, `set_config`, DuckDB `read_*`/`glob`), allow-listed tables/columns, sensitive/excluded columns removed from the model's schema and from `SELECT *`, admin row filters injected into the query, hard row limits, join limits, approvals, server-side statement timeouts, read-only transactions, DuckDB sandbox with external access disabled. 36 validator tests plus live PostgreSQL/SQLite tests (`test_text2sql_validator.py`, `test_databases.py`). Recommendation: also give the platform a read-only database account.
+Validator-enforced read-only single statements; forbidden node types; **allow-listed functions** (anything else is refused, including user-defined functions and functions that run SQL passed as a string); allow-listed tables and columns, resolved in their own query scope; tables with hidden columns or an admin row filter **replaced by a subquery with only the allowed columns and rows**, so other data is not there to be read; sensitive/excluded columns removed from the model's schema and from `SELECT *`; hard row limits, join limits, approvals, server-side statement timeouts, read-only transactions, DuckDB sandbox with external access disabled. Validator tests plus live PostgreSQL/SQLite tests (`test_text2sql_validator.py`, `test_text2sql_isolation.py`, `test_databases.py`). *Residual risk:* the validator is the only thing between a user and everything the connection's database account can read. Give the platform a read-only account limited to the tables, columns and rows it needs (on PostgreSQL: `GRANT SELECT (columns)` and row-level security).
 
 ## Network egress (SSRF)
 

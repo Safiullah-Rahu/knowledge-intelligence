@@ -422,7 +422,8 @@ def decide_approval(approval_id: uuid.UUID, body: DecisionIn, ctx: OrgContext = 
             # Execute with the REQUESTER's permissions, not the approver's.
             req_authz = Authorizer(ctx.db, Principal(user_id=a.requested_by, email=requester.email if requester else "", org_id=ctx.org_id)).load()
             source = dss.connection_source(ctx.db, req_authz, conn)
-            validation = validate(payload["sql"], source.policy())
+            # From the query as written: payload["sql"] is already rewritten for the policy (requests before 3.0.1 have only that).
+            validation = validate(payload.get("source_sql") or payload["sql"], source.policy())
             if not validation.ok:
                 raise ValidationFailed("The query is no longer valid: " + "; ".join(validation.errors))
             outcome = sqlengine.execute_validated(ctx.db, ctx.org_id, a.requested_by, source, sqlengine.SqlOutcome(status="approved", question=payload.get("question", ""), generated_sql=payload["sql"]), validation, approved=True)

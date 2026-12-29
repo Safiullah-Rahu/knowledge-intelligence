@@ -202,7 +202,7 @@ def execute_validated(db: Session, org_id: uuid.UUID, user_id: uuid.UUID | None,
         approval = Approval(
             org_id=org_id, kind="sql_query", requested_by=user_id or uuid.UUID(int=0), resource_type=source.kind, resource_id=source.id,
             summary=f"{source.name}: {outcome.question[:200] or validation.sql[:200]}",
-            payload={"sql": validation.sql, "question": outcome.question, "source_kind": source.kind, "source_id": str(source.id), "log_id": str(outcome.log_id), "reasons": validation.approval_reasons},
+            payload={"sql": validation.sql, "source_sql": outcome.generated_sql, "question": outcome.question, "source_kind": source.kind, "source_id": str(source.id), "log_id": str(outcome.log_id), "reasons": validation.approval_reasons},
         )
         db.add(approval)
         db.flush()

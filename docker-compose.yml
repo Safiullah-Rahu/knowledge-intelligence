@@ -6,7 +6,7 @@ name: knowledge-intelligence
 
 x-backend: &backend
   build: { context: ./backend }
-  image: knowledge-intelligence/backend:3.0.0
+  image: knowledge-intelligence/backend:3.0.1
   env_file: .env
   environment:
     DATABASE_URL: postgresql+psycopg://${APP_DB_USER:-rag_app}:${APP_DB_PASSWORD}@postgres:5432/${APP_DB_NAME:-rag}
@@ -103,7 +103,7 @@ services:
     build:
       context: ./frontend
       args: { BACKEND_URL: "http://api:8000" }
-    image: knowledge-intelligence/frontend:3.0.0
+    image: knowledge-intelligence/frontend:3.0.1
     depends_on: [api]
     restart: unless-stopped
 

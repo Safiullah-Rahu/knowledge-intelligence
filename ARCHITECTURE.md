@@ -92,7 +92,7 @@ Separate components: chunking (structure, markdown, fixed, recursive, token, sen
 
 ## Text-to-SQL
 
-LLM generation (with one self-correction round) → **validator** (single read-only statement; no DDL/DML/session/admin nodes anywhere in the tree; dangerous functions blocked incl. `pg_sleep`, file readers, `set_config`; table/column allow-lists from the admin selection ∩ the user's grant constraints; `SELECT *` expanded to allowed columns; admin row filters injected by wrapping tables in filtered subqueries; hard `LIMIT`; join limits) → approval queue for sensitive tables or cross joins (executed with the *requester's* permissions, never self-approved) → execution in a read-only transaction with a server-side timeout (live DBs) or an in-memory DuckDB sandbox with external access disabled and configuration locked (datasets) → explanation and chart suggestion → `sql_query_logs`.
+LLM generation (with one self-correction round) → **validator** (single read-only statement; no DDL/DML/session/admin nodes anywhere in the tree; functions allow-listed; table/column allow-lists from the admin selection ∩ the user's grant constraints, resolved per query scope; `SELECT *` expanded to allowed columns; tables with hidden columns or an admin row filter replaced by a subquery of only the allowed columns and rows; hard `LIMIT`; join limits) → approval queue for sensitive tables or cross joins (executed with the *requester's* permissions, never self-approved) → execution in a read-only transaction with a server-side timeout (live DBs) or an in-memory DuckDB sandbox with external access disabled and configuration locked (datasets) → explanation and chart suggestion → `sql_query_logs`.
 
 ## Background processing
 

@@ -66,7 +66,7 @@ def create_app() -> FastAPI:
     configure_logging(settings.log_level, settings.log_json)
     app = FastAPI(
         title=settings.app_name,
-        version="3.0.0",
+        version="3.0.1",
         description="Knowledge Intelligence: multi-tenant, permission-aware RAG and knowledge intelligence platform.",
         openapi_url=f"{settings.api_prefix}/openapi.json",
         docs_url="/docs",

@@ -66,7 +66,7 @@ def dataset_source(ds: Dataset) -> Iterator[sqlengine.SqlSource]:
         for t in (ds.profile or {}).get("tables", []):
             path = stack.enter_context(storage.local_path(t["storage_key"]))
             tables.append((t["name"], path))
-            specs.append(TableSpec(t["name"], list(t.get("columns") or [])))
+            specs.append(TableSpec(t["name"], list(t.get("columns") or []), hides_columns=False))
         yield sqlengine.SqlSource(
             kind="dataset", id=ds.id, name=ds.name, dialect="duckdb", tables=specs, schema_text=_schema_text(ds),
             execute=sqlengine.duckdb_executor(tables), max_rows=1000, timeout_s=20, max_joins=4,
@@ -92,7 +92,7 @@ def connection_source(db: Session, authz: Authorizer, conn: DatabaseConnection) 
         cols = [c for c in chosen if c not in blocked]
         if not cols:
             continue
-        specs.append(TableSpec(key, cols, row_filter=sel.get("row_filter") or None, requires_approval=key in approval_tables or bool(sel.get("requires_approval"))))
+        specs.append(TableSpec(key, cols, row_filter=sel.get("row_filter") or None, requires_approval=key in approval_tables or bool(sel.get("requires_approval")), hides_columns=set(cols) != set(all_cols)))
         types = {c["name"]: c["type"] for c in info.get("columns", [])}
         fks = "; ".join(f"{','.join(f['columns'])} → {f['references']}({','.join(f['referred_columns'])})" for f in info.get("foreign_keys", []))
         schema_lines.append(f"TABLE {key}\n" + "\n".join(f"  {c} {types.get(c, '')}" for c in cols) + (f"\n  -- foreign keys: {fks}" if fks else ""))

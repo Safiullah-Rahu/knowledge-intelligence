@@ -1,6 +1,23 @@
 # Changelog
 
-## Unreleased
+## 3.0.1 — 2026-12-30 · Security release
+
+### Security
+- **Text-to-SQL isolation.** A user with `db.query` on a connection could read tables, columns and rows outside their grant. Everyone who uses live database connections should update. Datasets (uploaded files) were not exposed to data they did not already include.
+  - Functions are now allow-listed. The deny-list missed PostgreSQL functions that run SQL passed as a string, such as `query_to_xml` and `table_to_xml`, and could not know about user-defined functions. Reported by Joshua Urianza.
+  - CTEs, aliases and columns are now resolved in their own query scope. `SELECT ssn AS ssn FROM customers` returned a sensitive column, and a CTE named like a table that was not granted returned that table. Found while fixing the report.
+  - Tables with hidden columns or a row filter are replaced by a subquery that returns only the allowed columns and rows, so a hidden column is not there to be read even if a check is wrong.
+  - Queries that call a function outside the allow-list are now refused with its name. If a legitimate function is missing, please open an issue.
+- Administrators: give each connection a database account that can read only what the platform should see (`DEPLOYMENT.md`). That limits any future flaw of this kind.
+
+### Fixed
+- CSV and text files: the encoding is detected from the whole file instead of its first 4 KB, so an export with its first accented character later on no longer fails (#8), and valid UTF-8 is no longer garbled when a character falls on that boundary. UTF-16 files (Excel's "Unicode Text") now import.
+- Datasets: previewing a table with blank cells returned HTTP 500 (#9).
+- SQL approvals re-validate the query as it was written instead of its rewritten form, which could exceed the nesting limit and fail.
+- Text-to-SQL: `SELECT c.* FROM customers c` was refused, `SELECT *` over a table and a CTE dropped the CTE's columns, and a row filter broke queries whose table alias had capitals.
+
+### Changed
+- `sqlglot` 26 or newer is required.
 
 ### Fixed (found while recording the demo against Claude Sonnet 5.5)
 - Agents: a tool call written as function-call markup (`<invoke name="sql_query">…</invoke>`) instead of the requested JSON ended the run with the raw markup as its answer. The parser now reads both forms (first call only) and the prompt asks for JSON without markup.

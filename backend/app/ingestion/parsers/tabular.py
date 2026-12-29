@@ -17,7 +17,7 @@ from typing import Any
 
 import pandas as pd
 
-from app.data.loader import _detect_delimiter, _detect_encoding
+from app.data.loader import _detect_delimiter, _detect_encoding, detect_file_encoding
 from app.ingestion.types import Block, InvalidDocument, ParsedDocument, TabularSource
 
 ROWS_PER_BLOCK = 15
@@ -91,7 +91,7 @@ def table_name(name: str) -> str:
 def parse_delimited(path: str, ext: str) -> ParsedDocument:
     with open(path, "rb") as fh:
         head = fh.read(65536)
-    encoding = _detect_encoding(head)
+    encoding = detect_file_encoding(path)
     delimiter = "\t" if ext == "tsv" else _detect_delimiter(head[:8192].decode(encoding, errors="replace"))
     warnings: list[str] = []
     blocks: list[Block] = []

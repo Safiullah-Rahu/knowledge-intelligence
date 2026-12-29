@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from email.message import EmailMessage
 
 from app.config import get_settings
+from app.services.sequenzy import send_via_sequenzy
 from app.utils.logging import get_logger
 
 log = get_logger("email")
@@ -42,6 +43,23 @@ def send_email(to: str, subject: str, body: str, *, link: str | None = None) -> 
         if link:
             print(f"[dev email] {subject} -> {to}: {link}", file=sys.stderr, flush=True)
         return
+    if backend == "sequenzy":
+        if not settings.sequenzy_api_key:
+            raise ValueError("SEQUENZY_API_KEY is required when EMAIL_BACKEND=sequenzy")
+        try:
+            send_via_sequenzy(
+                api_key=settings.sequenzy_api_key,
+                sender=settings.sequenzy_from or settings.smtp_from,
+                to=to,
+                subject=subject,
+                body=body,
+                is_html=False,
+                api_url=settings.sequenzy_api_url,
+            )
+            return
+        except Exception:  # noqa: BLE001 — surface as log; callers do not leak delivery status
+            log.exception("Sequenzy delivery failed to=%s", to)
+            raise
     msg = EmailMessage()
     msg["From"] = settings.smtp_from
     msg["To"] = to

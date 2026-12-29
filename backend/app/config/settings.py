@@ -89,13 +89,16 @@ class Settings(BaseSettings):
     scheduler_interval_seconds: int = 30
 
     # --- Email ---------------------------------------------------------------
-    email_backend: Literal["console", "smtp", "memory"] = "console"
+    email_backend: Literal["console", "smtp", "memory", "sequenzy"] = "console"
     smtp_host: str | None = None
     smtp_port: int = 587
     smtp_username: str | None = None
     smtp_password: str | None = None
     smtp_from: str = "no-reply@localhost"
     smtp_starttls: bool = True
+    sequenzy_api_key: str | None = None
+    sequenzy_from: str | None = None
+    sequenzy_api_url: str | None = None
 
     # --- AI defaults (platform level; organisations configure their own) --------
     default_provider: ProviderName = "openai"
@@ -170,6 +173,8 @@ class Settings(BaseSettings):
             problems.append("COOKIE_SECURE must be true in production (HTTPS only).")
         if self.email_backend == "console":
             problems.append("EMAIL_BACKEND=console is not allowed in production.")
+        if self.email_backend == "sequenzy" and not self.sequenzy_api_key:
+            problems.append("SEQUENZY_API_KEY is required when EMAIL_BACKEND=sequenzy.")
         return problems
 
 

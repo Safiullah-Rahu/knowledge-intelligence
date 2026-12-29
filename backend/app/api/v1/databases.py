@@ -6,6 +6,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
+import pandas as pd
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
@@ -485,7 +486,7 @@ def preview_dataset(dataset_id: uuid.UUID, table: str | None = None, limit: int 
     ds = _get_dataset(ctx, dataset_id)
     df = dss.load_frame(ds, table)
     window = df.iloc[offset : offset + min(limit, 500)]
-    return {"columns": [str(c) for c in df.columns], "rows": [[None if (v is None or v != v) else (v if isinstance(v, (int, float, str, bool)) else str(v)) for v in row] for row in window.itertuples(index=False, name=None)], "total": int(len(df)), "offset": offset}
+    return {"columns": [str(c) for c in df.columns], "rows": [[None if pd.isna(v) else (v if isinstance(v, (int, float, str, bool)) else str(v)) for v in row] for row in window.itertuples(index=False, name=None)], "total": int(len(df)), "offset": offset}
 
 
 @router.get("/datasets/{dataset_id}/analysis")

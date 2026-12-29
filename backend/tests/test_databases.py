@@ -209,6 +209,30 @@ def test_planned_provider_is_not_faked(make_user):
     assert t["ok"] is False and t["code"] == "not_available"
 
 
+def test_csv_exports_with_other_encodings_and_blank_cells(make_user):
+    """Issues #8 (UnicodeDecodeError on an Excel export) and #9 (crash on rows with missing values)."""
+    owner = make_user("Exports Co")
+    kb = owner.post("/knowledge-bases", json={"name": "Exports"}).json()
+    files = {
+        "late.csv": b"name,note\n" + b"Ana,ok\n" * 1089 + "S\u00c3O PAULO,sim\n".encode("cp1252"),
+        "unicode_text.csv": "name\tcity\nJosé\tKöln\n".encode("utf-16"),
+        "blanks.csv": b"a,,c\n1,2,3\n,,\n4,,6\n",
+        "uneven.csv": b"a,b,c\n1,2\n3,4,5\n",
+    }
+    for name, data in files.items():
+        doc = owner.post(f"/knowledge-bases/{kb['id']}/documents", files=[("files", (name, io.BytesIO(data), "text/csv"))]).json()["results"][0]["document"]
+        assert owner.get(f"/documents/{doc['id']}").json()["status"] == "ready", name
+    rows = {}
+    for ds in owner.get("/datasets").json():
+        r = owner.get(f"/datasets/{ds['id']}/preview?limit=500&offset={max(ds['row_count'] - 3, 0)}")
+        assert r.status_code == 200, (ds["name"], r.text)
+        rows[ds["name"]] = r.json()["rows"]
+    assert rows["late"][-1] == ["SÃO PAULO", "sim"]
+    assert rows["unicode_text"] == [["José", "Köln"]]
+    assert [r[0] is None for r in rows["blanks"]] == [False, True, False] and rows["blanks"][2][1] is None
+    assert rows["uneven"][0][2] is None
+
+
 def test_csv_dataset_profile_analysis_and_sql(make_user, monkeypatch):
     owner = make_user("Dataset Co")
     kb = owner.post("/knowledge-bases", json={"name": "Finance data"}).json()

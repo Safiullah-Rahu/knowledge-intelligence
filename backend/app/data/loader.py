@@ -1,14 +1,16 @@
 """Robust CSV loader.
 
-Handles encoding detection (utf-8 → cp1252 → latin-1 fallback chain),
+Handles encoding detection (byte-order mark, then utf-8 → cp1252 → latin-1),
 delimiter sniffing, and returns a typed dataclass so downstream code does
 not need to juggle ``Optional[DataFrame]`` everywhere.
 """
 
 from __future__ import annotations
 
+import codecs
 import csv
 import io
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import IO, Union
 
@@ -19,7 +21,9 @@ from app.utils.logging import get_logger
 
 logger = get_logger("data.loader")
 
-_ENCODINGS: tuple[str, ...] = ("utf-8", "utf-8-sig", "cp1252", "latin-1")
+_ENCODINGS: tuple[str, ...] = ("utf-8", "cp1252")
+# Excel saves "Unicode Text" as UTF-16 and "CSV UTF-8" with a byte-order mark.
+_BOMS = ((codecs.BOM_UTF8, "utf-8-sig"), (codecs.BOM_UTF16_LE, "utf-16"), (codecs.BOM_UTF16_BE, "utf-16"))
 
 
 @dataclass
@@ -55,11 +59,33 @@ def _read_bytes(source: Union[str, bytes, IO[bytes]]) -> bytes:
 
 
 def _detect_encoding(raw: bytes) -> str:
-    """Try each candidate encoding until one decodes the first 4 KiB cleanly."""
-    sample = raw[:4096]
+    return _first_clean_encoding(raw[:4], lambda: (raw,))
+
+
+def detect_file_encoding(path: str) -> str:
+    """Encoding of a text file, read in chunks to the end: one accented character late in the file decides it."""
+
+    def chunks() -> Iterable[bytes]:
+        with open(path, "rb") as fh:
+            while chunk := fh.read(1 << 20):
+                yield chunk
+
+    with open(path, "rb") as fh:
+        start = fh.read(4)
+    return _first_clean_encoding(start, chunks)
+
+
+def _first_clean_encoding(start: bytes, chunks: Callable[[], Iterable[bytes]]) -> str:
+    """The encoding named by a byte-order mark, or the first candidate that decodes all of the data."""
+    for bom, encoding in _BOMS:
+        if start.startswith(bom):
+            return encoding
     for encoding in _ENCODINGS:
+        decoder = codecs.getincrementaldecoder(encoding)()
         try:
-            sample.decode(encoding)
+            for chunk in chunks():
+                decoder.decode(chunk)
+            decoder.decode(b"", final=True)
             return encoding
         except UnicodeDecodeError:
             continue
